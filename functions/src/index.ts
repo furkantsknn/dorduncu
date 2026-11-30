@@ -1,5 +1,7 @@
 import {setGlobalOptions} from "firebase-functions";
-export {adminCancelLegacyNotification} from "./admin/adminCancelLegacyNotification";
+export {
+  adminCancelLegacyNotification,
+} from "./admin/adminCancelLegacyNotification";
 
 import {setUserRole} from "./auth/setUserRole";
 
