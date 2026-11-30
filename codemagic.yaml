@@ -381,13 +381,14 @@ definitions:
         echo "NEXT_IOS_BUILD_NUMBER=$NEXT_BUILD" >> "$CM_ENV"
         echo "Using iOS build version: ${PUBSPEC_VERSION}+${NEXT_BUILD}"
 
-    - name: Build signed iOS IPA (TestFlight target)
+    - name: Build signed iOS IPA
       script: |
         set -euo pipefail
+        TARGET_ENV="${DISTRIBUTION_TARGET:-test}"
         flutter build ipa --release \
           --build-name="$NEXT_IOS_BUILD_NAME" \
           --build-number="$NEXT_IOS_BUILD_NUMBER" \
-          --dart-define=DISTRIBUTION_TARGET=test \
+          --dart-define=DISTRIBUTION_TARGET="$TARGET_ENV" \
           --export-options-plist=/Users/builder/export_options.plist
 
 workflows:
@@ -420,6 +421,33 @@ workflows:
       app_store_connect:
         auth: integration
         submit_to_testflight: true
-        beta_groups:
-          - Internal Testers
+        submit_to_app_store: false
+
+  ios-appstore-upload:
+    name: Dört. iOS App Store Release Build Upload (Manual Trigger Only)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: dort_app_store_connect
+    environment:
+      groups:
+        - dort_ios_firebase
+      vars:
+        BUNDLE_ID: "com.dortapp.dort"
+        XCODE_WORKSPACE: "ios/Runner.xcworkspace"
+        XCODE_PROJECT: "ios/Runner.xcodeproj"
+        XCODE_SCHEME: "Runner"
+        DISTRIBUTION_TARGET: "production"
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+    scripts: *ios_build_scripts
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+      - flutter_drive.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
         submit_to_app_store: false
