@@ -11,9 +11,17 @@ let env;
 before(async () => {
   env = await initializeTestEnvironment({
     projectId: 'demo-admin-management-numbers',
-    firestore: {rules: fs.readFileSync('../../firestore.rules', 'utf8')},
+    firestore: {
+      rules: fs.readFileSync(
+        new URL('../../firestore.rules', import.meta.url),
+        'utf8',
+      ),
+    },
   });
   await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'users/admin-1'), {
+      uid: 'admin-1', accountStatus: 'active', role: 'admin',
+    });
     await setDoc(doc(context.firestore(), 'admin_user_metadata/user-1'), {
       uid: 'user-1', managementNumber: 'U-000001',
     });

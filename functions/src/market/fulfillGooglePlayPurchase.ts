@@ -259,6 +259,7 @@ async function fulfillPlusPurchase(
                 verified.testPurchase,
               amountSource:
                 "catalog_nominal",
+              providerAmountVerified: false,
             },
           },
           {
@@ -427,6 +428,7 @@ async function fulfillPlusPurchase(
             currentProduct.priceKurus,
           amountSource:
             "catalog_nominal",
+          providerAmountVerified: false,
           paymentMethod:
             "google_play",
           status:

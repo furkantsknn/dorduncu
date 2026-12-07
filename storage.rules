@@ -14,16 +14,20 @@ service firebase.storage {
     function isAdmin() {
       return signedIn() &&
         (
-          request.auth.token.admin == true ||
-          request.auth.token.role == 'admin'
+          request.auth.token.get('admin', false) == true ||
+          request.auth.token.get('role', '') in ['admin', 'super_admin']
         );
     }
 
     function canManageSupport() {
       return signedIn() &&
         (
-          request.auth.token.admin == true ||
-          request.auth.token.role in ['admin', 'super_admin', 'support_officer']
+          request.auth.token.get('admin', false) == true ||
+          request.auth.token.get('role', '') in [
+            'admin',
+            'super_admin',
+            'support_officer'
+          ]
         );
     }
 

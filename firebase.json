@@ -77,6 +77,22 @@
       {
         "source": "/privacy",
         "destination": "/privacy.html"
+      },
+      {
+        "source": "/terms",
+        "destination": "/terms.html"
+      },
+      {
+        "source": "/support",
+        "destination": "/support.html"
+      },
+      {
+        "source": "/account-deletion",
+        "destination": "/account-deletion.html"
+      },
+      {
+        "source": "/child-safety",
+        "destination": "/child-safety.html"
       }
     ],
     "ignore": [

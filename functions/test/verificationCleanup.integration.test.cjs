@@ -98,6 +98,11 @@ test("real admin decision path is locked after prepare", async () => {
   const auth = require("firebase-admin/auth").getAuth();
   try { await auth.getUser("admin"); } catch { await auth.createUser({uid: "admin"}); }
   await auth.setCustomUserClaims("admin", {role: "super_admin"});
+  await firestore.collection("users").doc("admin").set({
+    uid: "admin",
+    accountStatus: "active",
+    role: "super_admin",
+  });
   const {ref} = await seed("admin-race", {
     identityFingerprint: "fingerprint-admin-race",
     identityUniquenessCheck: {status: "passed"},

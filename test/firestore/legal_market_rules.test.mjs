@@ -392,6 +392,7 @@ describe("legal acceptance and market rules", () => {
       purchaseTokenHash: "hash",
       googlePlayOrderId: "GPA.0000",
     });
+    await seed("users/mod-user", { uid: "mod-user", accountStatus: "active", role: "moderator" });
 
     const owner = testEnv.authenticatedContext(ownerUid).firestore();
     const other = testEnv.authenticatedContext(otherUid).firestore();
@@ -430,6 +431,8 @@ describe("legal acceptance and market rules", () => {
   it("limits market sales to finance staff", async () => {
     const path = "market_sales/sale-1";
     await seed(path, { userUid: ownerUid, productId: "dort_badge_okey" });
+    await seed("users/finance-user", { uid: "finance-user", accountStatus: "active", role: "finance_officer" });
+    await seed("users/mod-user", { uid: "mod-user", accountStatus: "active", role: "moderator" });
 
     const owner = testEnv.authenticatedContext(ownerUid).firestore();
     const finance = testEnv

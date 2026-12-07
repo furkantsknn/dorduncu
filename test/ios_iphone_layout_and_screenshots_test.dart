@@ -139,6 +139,7 @@ Future<void> _captureScreenshot(
   WidgetTester tester,
   String filename, {
   double pixelRatio = 3.0,
+  String subfolder = 'ios_6_9',
 }) async {
   final RenderRepaintBoundary boundary = tester.renderObject(
     find.byType(RepaintBoundary).first,
@@ -148,7 +149,7 @@ Future<void> _captureScreenshot(
     final ByteData? data = await image.toByteData(
       format: ui.ImageByteFormat.png,
     );
-    final File file = File('docs/app_store_screenshots/ios_6_9/$filename');
+    final File file = File('docs/app_store_screenshots/$subfolder/$filename');
     await file.parent.create(recursive: true);
     await file.writeAsBytes(data!.buffer.asUint8List());
   });
@@ -539,6 +540,260 @@ void main() {
         await _precacheAllImages(tester);
         await tester.pump();
         await _captureScreenshot(tester, '04_badges_showcase_ios.png');
+        expect(tester.takeException(), isNull);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+  });
+
+  group('Real iPad 13-inch App Store screenshot generation (2064x2752)', () {
+    testWidgets('renders 4 real iPad 13-inch production UI screenshots cleanly', (
+      WidgetTester tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      LanguageController.language.value = AppLanguage.turkish;
+      // 1032 x 1376 @ 2x = 2064 x 2752 (Apple 13" iPad Pro required portrait size)
+      const Size logicalSize = Size(1032, 1376);
+      const EdgeInsets ipadPadding = EdgeInsets.only(top: 24, bottom: 20);
+      tester.view.physicalSize = logicalSize;
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      try {
+        final List<HomeListedEvent> events = <HomeListedEvent>[
+          _demoEvent('p1', 'futbol', 'Kadıköy', 20),
+          _demoEvent('p2', 'okey', 'Beşiktaş', 21),
+          _demoEvent('p3', 'tenis', 'Moda', 18),
+          _demoEvent('p4', 'basketbol', 'Ataşehir', 19),
+        ];
+
+        // 1. Home Discovery (iPad 13")
+        await tester.pumpWidget(
+          _iosShell(
+            locale: const Locale('tr'),
+            viewPadding: ipadPadding,
+            home: Scaffold(
+              body: SafeArea(
+                bottom: false,
+                child: HomeScreenV2(
+                  greeting: 'Merhaba, Mert',
+                  cityLabel: 'İstanbul',
+                  categories: const <String>[
+                    'Tümü',
+                    'Futbol',
+                    'Tenis',
+                    'Okey',
+                    'Basketbol',
+                  ],
+                  selectedCategory: 'Tümü',
+                  onCategorySelected: (_) {},
+                  onSelectCity: () {},
+                  onCreateEvent: () {},
+                  onExplore: () {},
+                  events: events,
+                  activeEvents: events,
+                ),
+              ),
+              bottomNavigationBar: HomeBottomNavigation(
+                messageTooltip: 'Mesajlar',
+                profileTooltip: 'Profil',
+                onMessages: () {},
+                onCreateEvent: () {},
+                onProfile: () {},
+              ),
+            ),
+          ),
+        );
+        await _precacheAllImages(tester);
+        await tester.pump();
+        await _captureScreenshot(
+          tester,
+          '01_home_discovery_ipad13.png',
+          pixelRatio: 2.0,
+          subfolder: 'ipad_13',
+        );
+        expect(tester.takeException(), isNull);
+
+        // 2. Phone SMS Login (iPad 13")
+        await tester.pumpWidget(
+          _iosShell(
+            locale: const Locale('tr'),
+            viewPadding: ipadPadding,
+            home: const LoginScreen(),
+          ),
+        );
+        await _precacheAllImages(tester);
+        await tester.pumpAndSettle();
+        await _captureScreenshot(
+          tester,
+          '02_login_sms_ipad13.png',
+          pixelRatio: 2.0,
+          subfolder: 'ipad_13',
+        );
+        expect(tester.takeException(), isNull);
+
+        // 3. iOS Market (iPad 13", 3-column badge grid)
+        final List<BadgeProductModel> badges = <BadgeProductModel>[
+          _demoBadge('okey', 'Okey'),
+          _demoBadge('futbol', 'Futbol'),
+          _demoBadge('tenis', 'Tenis'),
+          _demoBadge('tavla', 'Tavla'),
+          _demoBadge('basketbol', 'Basketbol'),
+          _demoBadge('satranc', 'Satranç'),
+        ];
+        await tester.pumpWidget(
+          _iosShell(
+            locale: const Locale('tr'),
+            viewPadding: ipadPadding,
+            home: Builder(
+              builder: (BuildContext context) {
+                final MarketPalette palette = MarketPalette.of(context);
+                return Scaffold(
+                  backgroundColor: palette.background,
+                  appBar: AppBar(
+                    backgroundColor: palette.background,
+                    foregroundColor: palette.ink,
+                    title: const Text('Dört. Market'),
+                    centerTitle: true,
+                  ),
+                  body: ListView(
+                    padding: const EdgeInsets.fromLTRB(32, 20, 32, 40),
+                    children: <Widget>[
+                      MarketPlusPromo(
+                        loading: false,
+                        entitlementKnown: true,
+                        enabled: true,
+                        plusActive: false,
+                        verificationPending: false,
+                        onTap: () {},
+                      ),
+                      const SizedBox(height: 24),
+                      MarketBadgeCatalogHeader(onChanged: (_) {}),
+                      const SizedBox(height: 16),
+                      MarketFilterBar(
+                        selected: 'all',
+                        ownedCount: 2,
+                        onSelected: (_) {},
+                      ),
+                      const SizedBox(height: 20),
+                      Wrap(
+                        spacing: 16,
+                        runSpacing: 16,
+                        children: <Widget>[
+                          for (int i = 0; i < badges.length; i++)
+                            SizedBox(
+                              width: (1032 - 64 - 32) / 3,
+                              child: MarketBadgeProductCard(
+                                product: badges[i],
+                                owned: i < 2,
+                                priceState: PlayPricePresentation.ready,
+                                price: '₺499,00',
+                                canRetryPrice: false,
+                                onRetryPrice: () {},
+                                onTap: () {},
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+        await _precacheAllImages(tester);
+        await tester.pump();
+        expect(find.textContaining('Google Play'), findsNothing);
+        await _captureScreenshot(
+          tester,
+          '03_market_badges_ipad13.png',
+          pixelRatio: 2.0,
+          subfolder: 'ipad_13',
+        );
+        expect(tester.takeException(), isNull);
+
+        // 4. Plus & Profile Badges Showcase (iPad 13")
+        final List<MarketBadgeDisplay> showcaseBadges = <MarketBadgeDisplay>[
+          const MarketBadgeDisplay(
+            badgeId: 'futbol',
+            productId: 'futbol',
+            title: 'Futbol',
+            gameId: 'futbol',
+            gameName: 'Futbol',
+            emoji: '',
+            imageUrl: '',
+          ),
+          const MarketBadgeDisplay(
+            badgeId: 'okey',
+            productId: 'okey',
+            title: 'Okey',
+            gameId: 'okey',
+            gameName: 'Okey',
+            emoji: '',
+            imageUrl: '',
+          ),
+          const MarketBadgeDisplay(
+            badgeId: 'tenis',
+            productId: 'tenis',
+            title: 'Tenis',
+            gameId: 'tenis',
+            gameName: 'Tenis',
+            emoji: '',
+            imageUrl: '',
+          ),
+          const MarketBadgeDisplay(
+            badgeId: 'satranc',
+            productId: 'satranc',
+            title: 'Satranç',
+            gameId: 'satranc',
+            gameName: 'Satranç',
+            emoji: '',
+            imageUrl: '',
+          ),
+        ];
+        await tester.pumpWidget(
+          _iosShell(
+            locale: const Locale('tr'),
+            viewPadding: ipadPadding,
+            home: Scaffold(
+              appBar: AppBar(title: const Text('Dört. Plus'), centerTitle: true),
+              body: SafeArea(
+                child: ListView(
+                  padding: const EdgeInsets.all(32),
+                  children: <Widget>[
+                    const PlusWordmark(markSize: 44),
+                    const SizedBox(height: 16),
+                    const PlusPlanSummary(),
+                    const SizedBox(height: 24),
+                    Text(
+                      'Profil Rozetlerin',
+                      style: Theme.of(
+                        tester.element(find.byType(Scaffold)),
+                      ).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    MarketBadgeStrip(
+                      userId: 'demo-ios-user',
+                      projected: showcaseBadges,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        await _precacheAllImages(tester);
+        await tester.pump();
+        await _captureScreenshot(
+          tester,
+          '04_badges_showcase_ipad13.png',
+          pixelRatio: 2.0,
+          subfolder: 'ipad_13',
+        );
         expect(tester.takeException(), isNull);
       } finally {
         debugDefaultTargetPlatformOverride = null;
