@@ -97,6 +97,13 @@ class DigitalPurchaseService with WidgetsBindingObserver {
   final ValueNotifier<bool> statusCheckInFlight = ValueNotifier<bool>(false);
   final ValueNotifier<bool> restoreInFlight = ValueNotifier<bool>(false);
   final ValueNotifier<int> verifiedAfterClose = ValueNotifier<int>(0);
+  final ValueNotifier<String?> iosStorefrontCountryCode = ValueNotifier<String?>(
+    null,
+  );
+  final ValueNotifier<String?> iosPriceCurrencyCode = ValueNotifier<String?>(
+    null,
+  );
+  String? _lastLoggedIosStorefrontKey;
 
   /// Play store ids that Play charged but the server has not delivered yet,
   /// with the last server message. Checking again never opens a new payment.
@@ -213,6 +220,10 @@ class DigitalPurchaseService with WidgetsBindingObserver {
             entry.key: entry.value.price.trim(),
       };
 
+      if (_isIOS && products.isNotEmpty) {
+        unawaited(_recordIosStorefront(products.values.first));
+      }
+
       return PlayPriceLoad(
         prices: prices,
         notFoundIds: requested
@@ -311,9 +322,35 @@ class DigitalPurchaseService with WidgetsBindingObserver {
       storeId,
     ]);
 
-    return selectApplePlusProduct(
+    final PlusSubscriptionSelection selection = selectApplePlusProduct(
       offers: products,
       appleProductId: storeId,
+    );
+    if (_isIOS) {
+      unawaited(_recordIosStorefront(selection.productDetails));
+    }
+    return selection;
+  }
+
+  Future<void> _recordIosStorefront(ProductDetails sample) async {
+    if (!_isIOS) {
+      return;
+    }
+    final String rawCurrency = sample.currencyCode.trim().toUpperCase();
+    final String? currency = rawCurrency.isEmpty ? null : rawCurrency;
+    iosPriceCurrencyCode.value = currency;
+    final String? storefront = await _billing.queryStorefrontCountryCode();
+    iosStorefrontCountryCode.value = storefront;
+    final String key = '${storefront ?? 'unknown'}|${currency ?? 'unknown'}';
+    if (_lastLoggedIosStorefrontKey == key) {
+      return;
+    }
+    _lastLoggedIosStorefrontKey = key;
+    await PurchaseAnalytics.logStorefrontDiagnostic(
+      storefrontCountryCode: storefront,
+      currencyCode: currency,
+      sampleProductId: sample.id,
+      samplePrice: sample.price,
     );
   }
 
@@ -496,7 +533,8 @@ class DigitalPurchaseService with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (_pending.isEmpty) {
+    if (!shouldReconcilePurchaseOnLifecycleResume(isIOS: _isIOS) ||
+        _pending.isEmpty) {
       return;
     }
     if (state == AppLifecycleState.inactive ||

@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 
 const {
   appleAppAccountTokenForUid,
+  buildAppleCommercialPricing,
   parseAppleTransaction,
   resolveAppleSubscriptionState,
   verifyAppleJws,
@@ -46,12 +47,69 @@ test("parseAppleTransaction validates required fields and parses timestamps", ()
     purchaseDate: 1760000000000,
     expiresDate: 1762592000000,
     appAccountToken: "cf0d157d-a505-5267-b152-75b78bc85b4c",
+    price: 14990,
+    currency: "USD",
+    storefront: "USA",
+    storefrontId: "143441",
   });
   assert.equal(tx.transactionId, "2000000123456789");
   assert.equal(tx.originalTransactionId, "2000000123450000");
   assert.equal(tx.bundleId, "com.dortapp.dort");
   assert.equal(tx.expiresDateMs, 1762592000000);
   assert.equal(tx.revocationDateMs, null);
+  assert.equal(tx.price, 14990);
+  assert.equal(tx.currency, "USD");
+  assert.equal(tx.storefront, "USA");
+  assert.equal(tx.storefrontId, "143441");
+});
+
+test("buildAppleCommercialPricing keeps nominal TRY ledger separate from Apple JWS currency and storefront", () => {
+  const usdTx = buildAppleCommercialPricing({
+    catalogPriceKurus: 49999,
+    verifiedPriceMilliunits: 14990,
+    verifiedCurrency: "USD",
+    verifiedStorefront: "USA",
+    verifiedStorefrontId: "143441",
+  });
+  assert.deepEqual(usdTx.money, {
+    currency: "TRY",
+    grossAmountMinor: 49999,
+    feeAmountMinor: 0,
+    netAmountMinor: 49999,
+  });
+  assert.deepEqual(usdTx.metadata, {
+    amountSource: "catalog_nominal",
+    providerAmountVerified: false,
+    appleJwsPriceMilliunits: 14990,
+    appleJwsCurrency: "USD",
+    appleJwsStorefront: "USA",
+    appleJwsStorefrontId: "143441",
+  });
+
+  const tryTx = buildAppleCommercialPricing({
+    catalogPriceKurus: 79999,
+    verifiedPriceMilliunits: 799990,
+    verifiedCurrency: "TRY",
+    verifiedStorefront: "TUR",
+    verifiedStorefrontId: "143480",
+  });
+  assert.equal(tryTx.money.currency, "TRY");
+  assert.equal(tryTx.money.grossAmountMinor, 79999);
+  assert.equal(tryTx.metadata.appleJwsCurrency, "TRY");
+  assert.equal(tryTx.metadata.appleJwsPriceMilliunits, 799990);
+  assert.equal(tryTx.metadata.appleJwsStorefront, "TUR");
+
+  const missingJws = buildAppleCommercialPricing({
+    catalogPriceKurus: 49900,
+    verifiedPriceMilliunits: null,
+    verifiedCurrency: null,
+  });
+  assert.equal(missingJws.money.currency, "TRY");
+  assert.equal(missingJws.money.grossAmountMinor, 49900);
+  assert.equal(missingJws.metadata.appleJwsCurrency, null);
+  assert.equal(missingJws.metadata.appleJwsPriceMilliunits, null);
+  assert.equal(missingJws.metadata.appleJwsStorefront, null);
+  assert.equal(missingJws.metadata.appleJwsStorefrontId, null);
 });
 
 test("resolveAppleSubscriptionState maps lifecycle states to canonical Plus states", () => {

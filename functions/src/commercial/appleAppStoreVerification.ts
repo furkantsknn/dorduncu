@@ -36,8 +36,64 @@ export interface AppleTransactionPayload {
   appAccountToken: string | null;
   price: number | null;
   currency: string | null;
+  storefront: string | null;
+  storefrontId: string | null;
   inAppOwnershipType: string;
   quantity: number;
+}
+
+export interface AppleCommercialPricing {
+  money: {
+    currency: "TRY";
+    grossAmountMinor: number;
+    feeAmountMinor: number;
+    netAmountMinor: number;
+  };
+  metadata: {
+    amountSource: "catalog_nominal";
+    providerAmountVerified: false;
+    appleJwsPriceMilliunits: number | null;
+    appleJwsCurrency: string | null;
+    appleJwsStorefront: string | null;
+    appleJwsStorefrontId: string | null;
+  };
+}
+
+/**
+ * Separates the nominal TRY catalog amount recorded in the commercial ledger
+ * from Apple's actual StoreKit 2 JWS transaction currency, milliunit price,
+ * and storefront. Never applies a fixed FX conversion and never labels TRY
+ * kuruş amounts with Apple's storefront currency.
+ * @param {object} input Catalog price and verified Apple transaction fields.
+ * @return {AppleCommercialPricing} Separated ledger money and JWS metadata.
+ */
+export function buildAppleCommercialPricing(input: {
+  catalogPriceKurus: number;
+  verifiedPriceMilliunits: number | null;
+  verifiedCurrency: string | null;
+  verifiedStorefront?: string | null;
+  verifiedStorefrontId?: string | null;
+}): AppleCommercialPricing {
+  const nominalKurus =
+    Number.isSafeInteger(input.catalogPriceKurus) && input.catalogPriceKurus >= 0 ?
+      input.catalogPriceKurus :
+      0;
+  return {
+    money: {
+      currency: "TRY",
+      grossAmountMinor: nominalKurus,
+      feeAmountMinor: 0,
+      netAmountMinor: nominalKurus,
+    },
+    metadata: {
+      amountSource: "catalog_nominal",
+      providerAmountVerified: false,
+      appleJwsPriceMilliunits: input.verifiedPriceMilliunits,
+      appleJwsCurrency: input.verifiedCurrency,
+      appleJwsStorefront: input.verifiedStorefront ?? null,
+      appleJwsStorefrontId: input.verifiedStorefrontId ?? null,
+    },
+  };
 }
 
 export interface AppleRenewalInfoPayload {
@@ -477,6 +533,8 @@ export function parseAppleTransaction(
     appAccountToken: readOptionalString(payload.appAccountToken),
     price: readOptionalInt(payload.price),
     currency: readOptionalString(payload.currency),
+    storefront: readOptionalString(payload.storefront),
+    storefrontId: readOptionalString(payload.storefrontId),
     inAppOwnershipType: readText(payload.inAppOwnershipType) || "PURCHASED",
     quantity: Number.isInteger(quantityRaw) && quantityRaw > 0 ?
       quantityRaw :

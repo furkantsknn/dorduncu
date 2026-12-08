@@ -453,4 +453,12 @@ void main() {
       );
     },
   );
+
+  test(
+    'yaşam döngüsü resumed uzlaştırması yalnız Android Play için çalışır',
+    () {
+      expect(shouldReconcilePurchaseOnLifecycleResume(isIOS: false), isTrue);
+      expect(shouldReconcilePurchaseOnLifecycleResume(isIOS: true), isFalse);
+    },
+  );
 }

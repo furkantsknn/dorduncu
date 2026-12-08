@@ -5,6 +5,7 @@ import {HttpsError, onCall} from "firebase-functions/v2/https";
 
 import {writeAuditLogInTransaction} from "../audit/writeAuditLog";
 import {
+  buildAppleCommercialPricing,
   DEFAULT_APPLE_BUNDLE_ID,
   verifyAppleSignedTransaction,
 } from "../commercial/appleAppStoreVerification";
@@ -149,6 +150,14 @@ async function fulfillApplePlusSubscription(
       "plus_subscription",
     );
 
+    const pricing = buildAppleCommercialPricing({
+      catalogPriceKurus: catalog.priceKurus,
+      verifiedPriceMilliunits: verified.price,
+      verifiedCurrency: verified.currency,
+      verifiedStorefront: verified.storefront,
+      verifiedStorefrontId: verified.storefrontId,
+    });
+
     const reservation = await reserveCommercialOperation(
       firestore,
       transaction,
@@ -160,12 +169,7 @@ async function fulfillApplePlusSubscription(
         idempotencyKey,
         providerTransactionId: verified.transactionId,
         providerReference: verified.originalTransactionId,
-        money: {
-          currency: verified.currency ?? "TRY",
-          grossAmountMinor: catalog.priceKurus,
-          feeAmountMinor: 0,
-          netAmountMinor: catalog.priceKurus,
-        },
+        money: pricing.money,
         relatedProductId: catalog.productId,
         metadata: {
           appleProductId: verified.productId,
@@ -173,10 +177,7 @@ async function fulfillApplePlusSubscription(
           transactionId: verified.transactionId,
           environment: verified.environment,
           testPurchase: isSandbox,
-          amountSource: "catalog_nominal",
-          providerAmountVerified: false,
-          appleJwsPriceMilliunits: verified.price,
-          appleJwsCurrency: verified.currency,
+          ...pricing.metadata,
         },
       },
       {
@@ -286,11 +287,8 @@ async function fulfillApplePlusSubscription(
       productType: "plus_subscription",
       title,
       plan,
-      amountKurus: catalog.priceKurus,
-      amountSource: "catalog_nominal",
-      providerAmountVerified: false,
-      appleJwsPriceMilliunits: verified.price,
-      appleJwsCurrency: verified.currency,
+      amountKurus: pricing.money.grossAmountMinor,
+      ...pricing.metadata,
       paymentMethod: "apple_app_store",
       status: "completed",
       testPurchase: isSandbox,
@@ -419,6 +417,14 @@ async function fulfillAppleBadgePurchase(
       );
     }
 
+    const pricing = buildAppleCommercialPricing({
+      catalogPriceKurus: catalog.priceKurus,
+      verifiedPriceMilliunits: verified.price,
+      verifiedCurrency: verified.currency,
+      verifiedStorefront: verified.storefront,
+      verifiedStorefrontId: verified.storefrontId,
+    });
+
     const reservation = await reserveCommercialOperation(
       firestore,
       transaction,
@@ -430,12 +436,7 @@ async function fulfillAppleBadgePurchase(
         idempotencyKey: verified.originalTransactionId,
         providerTransactionId: verified.transactionId,
         providerReference: verified.originalTransactionId,
-        money: {
-          currency: verified.currency ?? "TRY",
-          grossAmountMinor: catalog.priceKurus,
-          feeAmountMinor: 0,
-          netAmountMinor: catalog.priceKurus,
-        },
+        money: pricing.money,
         relatedProductId: catalog.productId,
         metadata: {
           appleProductId: verified.productId,
@@ -443,10 +444,7 @@ async function fulfillAppleBadgePurchase(
           transactionId: verified.transactionId,
           environment: verified.environment,
           testPurchase: isSandbox,
-          amountSource: "catalog_nominal",
-          providerAmountVerified: false,
-          appleJwsPriceMilliunits: verified.price,
-          appleJwsCurrency: verified.currency,
+          ...pricing.metadata,
         },
       },
       {
@@ -548,11 +546,8 @@ async function fulfillAppleBadgePurchase(
       appleOriginalTransactionId: verified.originalTransactionId,
       productType: "badge_non_consumable",
       title,
-      amountKurus: catalog.priceKurus,
-      amountSource: "catalog_nominal",
-      providerAmountVerified: false,
-      appleJwsPriceMilliunits: verified.price,
-      appleJwsCurrency: verified.currency,
+      amountKurus: pricing.money.grossAmountMinor,
+      ...pricing.metadata,
       paymentMethod: "apple_app_store",
       status: "completed",
       testPurchase: isSandbox,

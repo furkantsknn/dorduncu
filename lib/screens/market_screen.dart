@@ -940,10 +940,17 @@ class _MarketScreenState extends State<MarketScreen> {
                         return;
                       }
                       setState(() {
+                        if (!_playPriceRequestInFlight) {
+                          _playPrices.clear();
+                        }
                         _unavailablePlayPriceIds.clear();
                         _notFoundPlayPriceIds.clear();
+                        _plusQuotes.removeWhere(
+                          (String key, _) => !_plusQuotesLoading.contains(key),
+                        );
                         _plusQuoteErrors.clear();
                       });
+                      _plusQuotesVersion.value++;
                     },
                     child: ListView(
                       physics: const AlwaysScrollableScrollPhysics(),

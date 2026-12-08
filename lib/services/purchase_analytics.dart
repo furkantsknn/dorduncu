@@ -35,6 +35,35 @@ class PurchaseAnalytics {
     }
   }
 
+  /// Records the active iOS StoreKit 2 storefront country code alongside the
+  /// returned product currency so pricing currency issues can be verified from
+  /// real StoreKit telemetry rather than inferred.
+  static Future<void> logStorefrontDiagnostic({
+    required String? storefrontCountryCode,
+    required String? currencyCode,
+    required String sampleProductId,
+    required String samplePrice,
+  }) async {
+    final String storefront = storefrontCountryCode?.trim().toUpperCase() ?? '';
+    final String currency = currencyCode?.trim().toUpperCase() ?? '';
+    try {
+      await FirebaseAnalytics.instance.logEvent(
+        name: 'ios_storefront_prices_loaded',
+        parameters: <String, Object>{
+          'storefront_country_code': storefront.isEmpty
+              ? 'unknown'
+              : _clip(storefront),
+          'currency_code': currency.isEmpty ? 'unknown' : _clip(currency),
+          'sample_product_id': _clip(sampleProductId),
+          'sample_price': _clip(samplePrice),
+          'source': 'market',
+        },
+      );
+    } catch (_) {
+      // Telemetry must never block store pricing or purchases.
+    }
+  }
+
   static String _clip(String value) {
     final String trimmed = value.trim();
     if (trimmed.length <= 100) {

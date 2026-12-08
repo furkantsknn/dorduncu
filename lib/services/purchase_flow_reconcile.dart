@@ -83,6 +83,14 @@ OpenPurchaseFollowUp openPurchaseFollowUp({
   return OpenPurchaseFollowUp.blocked;
 }
 
+bool shouldReconcilePurchaseOnLifecycleResume({required bool isIOS}) {
+  // StoreKit 2 `Product.purchase()` always emits `.success`, `.pending`, or
+  // `.userCancelled` on the transaction stream; reconciling immediately on
+  // iOS `AppLifecycleState.resumed` races with Apple's payment sheet dismissal
+  // while Apple's servers are still finalizing the transaction.
+  return !isIOS;
+}
+
 bool canStartPurchase({
   required bool attemptOpen,
   required PurchaseReconcileAction action,

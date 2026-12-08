@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
@@ -10,12 +11,29 @@ import 'package:in_app_purchase_storekit/store_kit_2_wrappers.dart';
 import 'plus_subscription_offer.dart';
 
 typedef StorePurchaseHandler = Future<void> Function(PurchaseDetails details);
+typedef IosUnfinishedTransactionsFetcher =
+    Future<List<SK2Transaction>> Function();
+typedef IosStorefrontCountryCodeFetcher = Future<String> Function();
 
 class StoreBillingService {
-  StoreBillingService({InAppPurchase? inAppPurchase})
-    : _inAppPurchase = inAppPurchase ?? InAppPurchase.instance;
+  StoreBillingService({
+    InAppPurchase? inAppPurchase,
+    IosUnfinishedTransactionsFetcher? fetchIosUnfinishedTransactions,
+    IosStorefrontCountryCodeFetcher? fetchIosStorefrontCountryCode,
+  }) : _inAppPurchase = inAppPurchase ?? InAppPurchase.instance,
+       _fetchIosUnfinishedTransactions =
+           fetchIosUnfinishedTransactions ??
+           SK2Transaction.unfinishedTransactions,
+       _fetchIosStorefrontCountryCode =
+           fetchIosStorefrontCountryCode ?? _defaultIosStorefrontCountryCode;
 
   final InAppPurchase _inAppPurchase;
+  final IosUnfinishedTransactionsFetcher _fetchIosUnfinishedTransactions;
+  final IosStorefrontCountryCodeFetcher _fetchIosStorefrontCountryCode;
+
+  static Future<String> _defaultIosStorefrontCountryCode() {
+    return Storefront().countryCode();
+  }
 
   StreamSubscription<List<PurchaseDetails>>? _purchaseSubscription;
   StorePurchaseHandler? _purchaseHandler;
@@ -154,9 +172,19 @@ class StoreBillingService {
             applicationUserName: accountId,
           );
 
-    final bool started = await _inAppPurchase.buyNonConsumable(
-      purchaseParam: purchaseParam,
-    );
+    final bool started;
+    try {
+      started = await _inAppPurchase.buyNonConsumable(
+        purchaseParam: purchaseParam,
+      );
+    } on PlatformException catch (error) {
+      throw StoreBillingException(
+        error.message?.trim().isNotEmpty == true
+            ? error.message!.trim()
+            : '$_storeName satın alma ekranı başlatılamadı.',
+        code: error.code,
+      );
+    }
 
     if (!started) {
       throw StoreBillingException(
@@ -180,9 +208,19 @@ class StoreBillingService {
             applicationUserName: accountId,
           );
 
-    final bool started = await _inAppPurchase.buyNonConsumable(
-      purchaseParam: purchaseParam,
-    );
+    final bool started;
+    try {
+      started = await _inAppPurchase.buyNonConsumable(
+        purchaseParam: purchaseParam,
+      );
+    } on PlatformException catch (error) {
+      throw StoreBillingException(
+        error.message?.trim().isNotEmpty == true
+            ? error.message!.trim()
+            : '$_storeName satın alma ekranı başlatılamadı.',
+        code: error.code,
+      );
+    }
 
     if (!started) {
       throw StoreBillingException(
@@ -191,10 +229,29 @@ class StoreBillingService {
     }
   }
 
+  /// Reads the active Apple StoreKit 2 storefront 3-letter country code
+  /// (e.g. `TUR`, `USA`) without prompting the user. Returns `null` on
+  /// non-iOS platforms or if StoreKit cannot resolve a storefront.
+  Future<String?> queryStorefrontCountryCode() async {
+    if (const String.fromEnvironment('DORT_ENV') == 'development' || !_isIOS) {
+      return null;
+    }
+    try {
+      final String code = (await _fetchIosStorefrontCountryCode())
+          .trim()
+          .toUpperCase();
+      return code.isEmpty ? null : code;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Reads current store purchases without opening a payment sheet.
   ///
   /// On Android queries Google Play Billing past purchases.
-  /// On iOS queries StoreKit 2 signed transactions (`Transaction.all`).
+  /// On iOS queries StoreKit 2 unfinished signed transactions
+  /// (`Transaction.unfinished`), which include the JWS `receiptData`
+  /// (`Transaction.all` in `in_app_purchase_storekit` omits `receiptData`).
   Future<PastPurchaseQuery> queryPastPurchases() async {
     if (const String.fromEnvironment('DORT_ENV') == 'development') {
       return const PastPurchaseQuery.ok(<PurchaseDetails>[]);
@@ -216,7 +273,7 @@ class StoreBillingService {
     if (_isIOS) {
       try {
         final List<SK2Transaction> transactions =
-            await SK2Transaction.transactions();
+            await _fetchIosUnfinishedTransactions();
         final List<PurchaseDetails> details = <PurchaseDetails>[];
         for (final SK2Transaction tx in transactions) {
           final String jws = tx.receiptData?.trim() ?? '';
@@ -233,7 +290,7 @@ class StoreBillingService {
                 source: 'app_store',
               ),
               transactionDate: tx.purchaseDate,
-              status: PurchaseStatus.restored,
+              status: PurchaseStatus.purchased,
               appAccountToken: tx.appAccountToken,
             ),
           );
