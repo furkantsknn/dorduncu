@@ -294,6 +294,51 @@ function canReadPrivateEventLocation(eventId) {
             request.resource.data.updatedAt == request.time;
         }
 
+    function isCanonicalOnboardingAcceptanceRecord(data, uid, code, version) {
+      return data.keys().hasAll([
+        'userId',
+        'documentCode',
+        'version',
+        'acceptedAt',
+        'source'
+      ]) &&
+      data.userId == uid &&
+      data.documentCode == code &&
+      data.version == version &&
+      data.acceptedAt is timestamp &&
+      data.source == 'onboarding/login';
+    }
+
+    function validOnboardingAcceptanceWrite(uid, acceptanceId) {
+      return isOwner(uid) &&
+        acceptanceId == request.resource.data.documentCode + '_' + request.resource.data.version &&
+        request.resource.data.keys().hasOnly([
+          'userId',
+          'documentCode',
+          'version',
+          'acceptedAt',
+          'locale',
+          'source',
+          'active'
+        ]) &&
+        request.resource.data.userId == uid &&
+        request.resource.data.documentCode in [
+          'kvkk_notice',
+          'terms_of_use',
+          'privacy_policy',
+          'community_rules',
+          'age_declaration'
+        ] &&
+        request.resource.data.version is string &&
+        request.resource.data.version.size() > 0 &&
+        request.resource.data.version.size() <= 32 &&
+        request.resource.data.version.matches('^[0-9]+\\.[0-9]+\\.[0-9]+$') &&
+        request.resource.data.acceptedAt == request.time &&
+        request.resource.data.locale in ['tr', 'en', 'de'] &&
+        request.resource.data.source == 'onboarding/login' &&
+        request.resource.data.active == true;
+    }
+
     function validOnboardingAcceptance(uid, code, version) {
       let acceptance = get(
         /databases/$(database)/documents/users/$(uid)/legal_acceptances/$(code + '_' + version)
@@ -571,40 +616,26 @@ function canReadPrivateEventLocation(eventId) {
       match /legal_acceptances/{acceptanceId} {
         allow read: if isOwner(uid) || canReadUsers();
 
-        allow create: if
-          isOwner(uid) &&
-          acceptanceId == request.resource.data.documentCode + '_' + request.resource.data.version &&
-          request.resource.data.keys().hasOnly([
-            'userId',
-            'documentCode',
-            'version',
-            'acceptedAt',
-            'locale',
-            'source',
-            'active'
-          ]) &&
-          request.resource.data.userId == uid &&
-          request.resource.data.documentCode in [
-            'kvkk_notice',
-            'terms_of_use',
-            'privacy_policy',
-            'community_rules',
-            'age_declaration'
-          ] &&
-          request.resource.data.version is string &&
-          request.resource.data.version.size() > 0 &&
-          request.resource.data.version.size() <= 32 &&
-          request.resource.data.version.matches('^[0-9]+\\.[0-9]+\\.[0-9]+$') &&
-          request.resource.data.acceptedAt == request.time &&
-          request.resource.data.locale in ['tr', 'en', 'de'] &&
-          request.resource.data.source == 'onboarding/login' &&
-          request.resource.data.active == true;
+        allow create: if validOnboardingAcceptanceWrite(uid, acceptanceId);
 
         allow update: if
           isOwner(uid) &&
-          resource.data.active == true &&
-          request.resource.data.active == false &&
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active']);
+          (
+            (
+              resource.data.active == true &&
+              request.resource.data.active == false &&
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active'])
+            ) ||
+            (
+              validOnboardingAcceptanceWrite(uid, acceptanceId) &&
+              !isCanonicalOnboardingAcceptanceRecord(
+                resource.data,
+                uid,
+                request.resource.data.documentCode,
+                request.resource.data.version
+              )
+            )
+          );
 
         allow delete: if false;
       }

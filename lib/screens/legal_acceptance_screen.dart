@@ -74,11 +74,18 @@ class _LegalAcceptanceScreenState extends State<LegalAcceptanceScreen> {
         await SessionService.captureAuthSession();
     if (!mounted) return;
     _authBinding = binding;
-    if (resetChoices) {
+    if (resetChoices && _bindingKey != null) {
       _bindingChanged(binding?.key);
-    } else {
+    } else if (_bindingKey != binding?.key) {
       setState(() => _bindingKey = binding?.key);
     }
+  }
+
+  String _safeErrorCode(Object error) {
+    if (error is FirebaseException) {
+      return '${error.plugin}/${error.code}';
+    }
+    return error.runtimeType.toString();
   }
 
   void _bindingChanged(String? binding) {
@@ -95,6 +102,11 @@ class _LegalAcceptanceScreenState extends State<LegalAcceptanceScreen> {
   }
 
   Future<void> _save() async {
+    if (_saving || _requestInFlight) return;
+    if (widget.userIdProvider == null && _authBinding == null) {
+      await _captureProductionBinding(resetChoices: false);
+      if (!mounted) return;
+    }
     final String? uid =
         widget.userIdProvider?.call() ?? FirebaseAuth.instance.currentUser?.uid;
     final String? binding = widget.userIdProvider != null
@@ -131,6 +143,7 @@ class _LegalAcceptanceScreenState extends State<LegalAcceptanceScreen> {
       Navigator.of(context).pushNamedAndRemoveUntil('/', (_) => false);
     } on TimeoutException {
       if (!await _isCurrentOperation(token, binding)) return;
+      debugPrint('legal_acceptance save timed out');
       setState(() {
         _saving = false;
         _error = text.timedOut;
@@ -141,8 +154,9 @@ class _LegalAcceptanceScreenState extends State<LegalAcceptanceScreen> {
           onError: (_) => _finishLateOperation(token, binding),
         ),
       );
-    } catch (_) {
+    } catch (error) {
       if (!await _isCurrentOperation(token, binding)) return;
+      debugPrint('legal_acceptance save failed: ${_safeErrorCode(error)}');
       setState(() {
         _saving = false;
         _requestInFlight = false;

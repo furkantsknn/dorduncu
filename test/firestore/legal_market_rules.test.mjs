@@ -56,6 +56,18 @@ function profilePayload(uid, phone, pending = false) {
   };
 }
 
+function isValidOnboardingAcceptanceRecord(uid, code, version, data) {
+  return Boolean(
+    data &&
+      data.userId === uid &&
+      data.documentCode === code &&
+      data.version === version &&
+      data.source === "onboarding/login" &&
+      data.active === true &&
+      data.acceptedAt != null,
+  );
+}
+
 /** Mirrors LegalService.recordOnboardingAcceptances. */
 async function recordOnboardingAcceptances(db, uid, version) {
   const acceptances = collection(db, `users/${uid}/legal_acceptances`);
@@ -63,7 +75,10 @@ async function recordOnboardingAcceptances(db, uid, version) {
     const documentId = `${code}_${version}`;
     const currentRef = doc(acceptances, documentId);
     const current = await getDoc(currentRef);
-    if (current.exists()) {
+    if (
+      current.exists() &&
+      isValidOnboardingAcceptanceRecord(uid, code, version, current.data())
+    ) {
       continue;
     }
     const previous = await getDocs(
@@ -383,6 +398,84 @@ describe("legal acceptance and market rules", () => {
 
     const other = testEnv.authenticatedContext(otherUid).firestore();
     await assertFails(getDoc(doc(other, path)));
+  });
+
+  it("allows owner to replace a non-canonical acceptance record once, then keeps it immutable", async () => {
+    for (const code of onboardingCodes) {
+      await seed(`users/${ownerUid}/legal_acceptances/${code}_1.0.0`, {
+        userId: ownerUid,
+        documentCode: code,
+        version: "1.0.0",
+        acceptedAt: new Date("2026-11-30T14:45:08Z"),
+        locale: "tr",
+        source: "non_canonical_seed",
+        active: true,
+      });
+    }
+
+    const phone = "+905551112266";
+    const owner = testEnv.authenticatedContext(ownerUid, {
+      phone_number: phone,
+    }).firestore();
+
+    await assertFails(
+      setDoc(doc(owner, `users/${ownerUid}`), profilePayload(ownerUid, phone)),
+    );
+    await assertFails(
+      setDoc(
+        doc(owner, `users/${ownerUid}/legal_acceptances/terms_of_use_1.0.0`),
+        {
+          ...acceptancePayload(ownerUid, "terms_of_use", "1.0.0"),
+          source: "non_canonical_seed",
+        },
+      ),
+    );
+    await assertFails(
+      setDoc(
+        doc(owner, `users/${ownerUid}/legal_acceptances/terms_of_use_1.0.0`),
+        {
+          ...acceptancePayload(ownerUid, "terms_of_use", "1.0.0"),
+          acceptedAt: new Date("2020-01-01T00:00:00Z"),
+        },
+      ),
+    );
+
+    await assertSucceeds(recordOnboardingAcceptances(owner, ownerUid, "1.0.0"));
+    for (const code of onboardingCodes) {
+      const saved = await adminRead(
+        `users/${ownerUid}/legal_acceptances/${code}_1.0.0`,
+      );
+      assert.equal(saved.source, "onboarding/login");
+      assert.equal(saved.active, true);
+      assert.equal(typeof saved.acceptedAt?.toMillis, "function");
+    }
+
+    await assertSucceeds(
+      setDoc(doc(owner, `users/${ownerUid}`), profilePayload(ownerUid, phone)),
+    );
+
+    await assertFails(
+      setDoc(
+        doc(owner, `users/${ownerUid}/legal_acceptances/terms_of_use_1.0.0`),
+        acceptancePayload(ownerUid, "terms_of_use", "1.0.0"),
+      ),
+    );
+
+    await seed(`users/${otherUid}/legal_acceptances/terms_of_use_1.0.0`, {
+      userId: otherUid,
+      documentCode: "terms_of_use",
+      version: "1.0.0",
+      acceptedAt: new Date("2026-11-30T14:45:08Z"),
+      locale: "tr",
+      source: "non_canonical_seed",
+      active: true,
+    });
+    await assertFails(
+      setDoc(
+        doc(owner, `users/${otherUid}/legal_acceptances/terms_of_use_1.0.0`),
+        acceptancePayload(otherUid, "terms_of_use", "1.0.0"),
+      ),
+    );
   });
 
   it("keeps owned badge purchase records private to the owner and staff", async () => {

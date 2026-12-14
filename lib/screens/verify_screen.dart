@@ -330,7 +330,10 @@ class _VerifyScreenState extends State<VerifyScreen> {
         );
       } catch (error) {
         acceptanceFailed = true;
-        debugPrint('legal acceptance record failed: $error');
+        final String code = error is FirebaseException
+            ? '${error.plugin}/${error.code}'
+            : error.runtimeType.toString();
+        debugPrint('legal acceptance record failed: $code');
       }
 
       activeCallable = 'refreshAccountStatus';

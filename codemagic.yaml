@@ -7,6 +7,7 @@ definitions:
       XCODE_WORKSPACE: "ios/Runner.xcworkspace"
       XCODE_PROJECT: "ios/Runner.xcodeproj"
       XCODE_SCHEME: "Runner"
+      BYPASS_PERMISSION_LOCATION_ALWAYS: "1"
     flutter: stable
     xcode: latest
     cocoapods: default
@@ -385,7 +386,7 @@ definitions:
       script: |
         set -euo pipefail
         TARGET_ENV="${DISTRIBUTION_TARGET:-test}"
-        flutter build ipa --release \
+        BYPASS_PERMISSION_LOCATION_ALWAYS=1 flutter build ipa --release \
           --build-name="$NEXT_IOS_BUILD_NAME" \
           --build-number="$NEXT_IOS_BUILD_NUMBER" \
           --dart-define=DISTRIBUTION_TARGET="$TARGET_ENV" \
@@ -438,6 +439,7 @@ workflows:
         XCODE_PROJECT: "ios/Runner.xcodeproj"
         XCODE_SCHEME: "Runner"
         DISTRIBUTION_TARGET: "production"
+        BYPASS_PERMISSION_LOCATION_ALWAYS: "1"
       flutter: stable
       xcode: latest
       cocoapods: default

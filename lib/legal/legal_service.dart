@@ -255,55 +255,129 @@ class LegalService {
         .doc(userId)
         .collection('legal_acceptances');
 
-    final WriteBatch batch = firestore.batch();
-    var hasWrites = false;
+    await recordOnboardingAcceptancesWithAdapter(
+      userId: userId,
+      locale: language,
+      readRecord: (String documentId) async {
+        final DocumentSnapshot<Map<String, dynamic>> snapshot = await collection
+            .doc(documentId)
+            .get(const GetOptions(source: Source.server));
+        return snapshot.exists ? snapshot.data() : null;
+      },
+      queryByDocumentCode: (String documentCode) async {
+        final QuerySnapshot<Map<String, dynamic>> previous = await collection
+            .where('documentCode', isEqualTo: documentCode)
+            .get(const GetOptions(source: Source.server));
+        return <String, Map<String, dynamic>>{
+          for (final QueryDocumentSnapshot<Map<String, dynamic>> old
+              in previous.docs)
+            old.id: old.data(),
+        };
+      },
+      commitChanges:
+          ({
+            required List<String> deactivateDocumentIds,
+            required Map<String, Map<String, Object>> writeRecords,
+          }) async {
+            final WriteBatch batch = firestore.batch();
+            for (final String oldId in deactivateDocumentIds) {
+              batch.update(collection.doc(oldId), <String, Object>{
+                'active': false,
+              });
+            }
+            for (final MapEntry<String, Map<String, Object>> entry
+                in writeRecords.entries) {
+              batch.set(collection.doc(entry.key), entry.value);
+            }
+            await batch.commit();
+          },
+      bindingStillCurrent: () => SessionService.isAuthSessionCurrent(binding),
+      serverTimestampValue: FieldValue.serverTimestamp(),
+    );
+  }
+
+  @visibleForTesting
+  static Future<void> recordOnboardingAcceptancesWithAdapter({
+    required String userId,
+    required String locale,
+    required Future<Map<String, dynamic>?> Function(String documentId)
+    readRecord,
+    required Future<Map<String, Map<String, dynamic>>> Function(
+      String documentCode,
+    )
+    queryByDocumentCode,
+    required Future<void> Function({
+      required List<String> deactivateDocumentIds,
+      required Map<String, Map<String, Object>> writeRecords,
+    })
+    commitChanges,
+    required Future<bool> Function() bindingStillCurrent,
+    required Object serverTimestampValue,
+  }) async {
+    Future<void> assertBindingCurrent() async {
+      if (!await bindingStillCurrent()) {
+        throw StateError('Legal acceptance session changed.');
+      }
+    }
+
+    final String language = normalizeLanguageCode(locale);
+    final List<String> deactivateDocumentIds = <String>[];
+    final Map<String, Map<String, Object>> writeRecords =
+        <String, Map<String, Object>>{};
+
     for (final LegalDocumentDefinition document
         in onboardingAcceptanceDocuments()) {
       final String documentId = acceptanceDocumentId(
         documentCode: document.code,
         version: document.version,
       );
-      final DocumentReference<Map<String, dynamic>> currentRef = collection.doc(
-        documentId,
-      );
-      final DocumentSnapshot<Map<String, dynamic>> current = await currentRef
-          .get(const GetOptions(source: Source.server));
-      await _assertBinding(binding);
-      if (current.exists) {
+      final Map<String, dynamic>? current = await readRecord(documentId);
+      await assertBindingCurrent();
+      if (isValidOnboardingAcceptanceRecord(
+        userId: userId,
+        document: document,
+        data: current,
+      )) {
         continue;
       }
 
-      final QuerySnapshot<Map<String, dynamic>> previous = await collection
-          .where('documentCode', isEqualTo: document.code)
-          .get(const GetOptions(source: Source.server));
-      await _assertBinding(binding);
+      final Map<String, Map<String, dynamic>> previous =
+          await queryByDocumentCode(document.code);
+      await assertBindingCurrent();
 
-      for (final QueryDocumentSnapshot<Map<String, dynamic>> old
-          in previous.docs) {
-        if (old.id == documentId || old.data()['active'] != true) {
+      for (final MapEntry<String, Map<String, dynamic>> old
+          in previous.entries) {
+        if (old.key == documentId || old.value['active'] != true) {
           continue;
         }
-        batch.update(old.reference, <String, Object>{'active': false});
+        deactivateDocumentIds.add(old.key);
       }
-      batch.set(currentRef, <String, Object>{
+      writeRecords[documentId] = <String, Object>{
         'userId': userId,
         'documentCode': document.code,
         'version': document.version,
-        'acceptedAt': FieldValue.serverTimestamp(),
+        'acceptedAt': serverTimestampValue,
         'locale': language,
         'source': onboardingAcceptanceSource,
         'active': true,
-      });
-      hasWrites = true;
+      };
     }
-    if (hasWrites) {
-      await batch.commit();
-      await _assertBinding(binding);
+
+    if (writeRecords.isNotEmpty) {
+      await commitChanges(
+        deactivateDocumentIds: deactivateDocumentIds,
+        writeRecords: writeRecords,
+      );
+      await assertBindingCurrent();
     }
-    if (!await hasCurrentOnboardingAcceptances(
+
+    final bool persisted = await validateOnboardingAcceptancesFromServer(
       userId: userId,
-      expectedBinding: binding,
-    )) {
+      readRecord: readRecord,
+      bindingStillCurrent: bindingStillCurrent,
+    );
+    await assertBindingCurrent();
+    if (!persisted) {
       throw StateError('Mandatory legal acceptances were not persisted.');
     }
   }
@@ -359,10 +433,18 @@ class LegalService {
     return hasValidOnboardingAcceptanceData(userId: userId, records: records);
   }
 
-  static Future<void> _assertBinding(AuthSessionBinding binding) async {
-    if (!await SessionService.isAuthSessionCurrent(binding)) {
-      throw StateError('Legal acceptance session changed.');
-    }
+  static bool isValidOnboardingAcceptanceRecord({
+    required String userId,
+    required LegalDocumentDefinition document,
+    required Map<String, dynamic>? data,
+  }) {
+    return data != null &&
+        data['userId'] == userId &&
+        data['documentCode'] == document.code &&
+        data['version'] == document.version &&
+        data['source'] == onboardingAcceptanceSource &&
+        data['active'] == true &&
+        data['acceptedAt'] != null;
   }
 
   static bool hasValidOnboardingAcceptanceData({
@@ -371,14 +453,11 @@ class LegalService {
   }) {
     for (final LegalDocumentDefinition document
         in onboardingAcceptanceDocuments()) {
-      final Map<String, dynamic>? data = records[document.code];
-      if (data == null ||
-          data['userId'] != userId ||
-          data['documentCode'] != document.code ||
-          data['version'] != document.version ||
-          data['source'] != onboardingAcceptanceSource ||
-          data['active'] != true ||
-          data['acceptedAt'] == null) {
+      if (!isValidOnboardingAcceptanceRecord(
+        userId: userId,
+        document: document,
+        data: records[document.code],
+      )) {
         return false;
       }
     }

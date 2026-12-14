@@ -504,4 +504,220 @@ void main() {
       );
     },
   );
+
+  test(
+    'recordOnboardingAcceptances writes first acceptance, re-reads from server, and is idempotent',
+    () async {
+      final Map<String, Map<String, dynamic>> store =
+          <String, Map<String, dynamic>>{};
+      var commitCount = 0;
+
+      Future<void> runSave() =>
+          LegalService.recordOnboardingAcceptancesWithAdapter(
+            userId: 'user-first',
+            locale: 'tr',
+            readRecord: (String id) async => store[id],
+            queryByDocumentCode: (String code) async =>
+                <String, Map<String, dynamic>>{
+                  for (final entry in store.entries)
+                    if (entry.value['documentCode'] == code)
+                      entry.key: entry.value,
+                },
+            commitChanges:
+                ({
+                  required List<String> deactivateDocumentIds,
+                  required Map<String, Map<String, Object>> writeRecords,
+                }) async {
+                  commitCount++;
+                  for (final String id in deactivateDocumentIds) {
+                    store[id] = <String, dynamic>{...?store[id], 'active': false};
+                  }
+                  for (final entry in writeRecords.entries) {
+                    store[entry.key] = Map<String, dynamic>.from(entry.value);
+                  }
+                },
+            bindingStillCurrent: () async => true,
+            serverTimestampValue: Timestamp.fromMillisecondsSinceEpoch(1000),
+          );
+
+      await runSave();
+      expect(commitCount, 1);
+      expect(store.keys.toSet(), <String>{
+        'terms_of_use_1.0.0',
+        'community_rules_1.0.0',
+        'age_declaration_1.0.0',
+      });
+      for (final data in store.values) {
+        expect(data['source'], LegalService.onboardingAcceptanceSource);
+        expect(data['active'], isTrue);
+        expect(data['acceptedAt'], isNotNull);
+      }
+
+      // Second login must not rewrite valid canonical records.
+      await runSave();
+      expect(commitCount, 1);
+    },
+  );
+
+  test(
+    'recordOnboardingAcceptances replaces non-canonical existing records instead of skipping them',
+    () async {
+      final Map<String, Map<String, dynamic>> store =
+          <String, Map<String, dynamic>>{
+            for (final code in <String>[
+              'terms_of_use',
+              'community_rules',
+              'age_declaration',
+            ])
+              '${code}_1.0.0': <String, dynamic>{
+                'userId': 'seeded-user',
+                'documentCode': code,
+                'version': '1.0.0',
+                'source': 'non_canonical_seed',
+                'active': true,
+                'locale': 'tr',
+                'acceptedAt': Timestamp.fromMillisecondsSinceEpoch(500),
+              },
+          };
+      var commitCount = 0;
+
+      // Seeded non-canonical records are NOT valid before explicit acceptance.
+      expect(
+        await LegalService.validateOnboardingAcceptancesFromServer(
+          userId: 'seeded-user',
+          readRecord: (String id) async => store[id],
+          bindingStillCurrent: () async => true,
+        ),
+        isFalse,
+      );
+
+      await LegalService.recordOnboardingAcceptancesWithAdapter(
+        userId: 'seeded-user',
+        locale: 'tr',
+        readRecord: (String id) async => store[id],
+        queryByDocumentCode: (String code) async =>
+            <String, Map<String, dynamic>>{
+              for (final entry in store.entries)
+                if (entry.value['documentCode'] == code) entry.key: entry.value,
+            },
+        commitChanges:
+            ({
+              required List<String> deactivateDocumentIds,
+              required Map<String, Map<String, Object>> writeRecords,
+            }) async {
+              commitCount++;
+              expect(deactivateDocumentIds, isEmpty);
+              for (final entry in writeRecords.entries) {
+                store[entry.key] = Map<String, dynamic>.from(entry.value);
+              }
+            },
+        bindingStillCurrent: () async => true,
+        serverTimestampValue: Timestamp.fromMillisecondsSinceEpoch(2000),
+      );
+
+      expect(commitCount, 1);
+      for (final code in <String>[
+        'terms_of_use',
+        'community_rules',
+        'age_declaration',
+      ]) {
+        final Map<String, dynamic>? saved = store['${code}_1.0.0'];
+        expect(saved?['source'], LegalService.onboardingAcceptanceSource);
+        expect(saved?['active'], isTrue);
+        expect(
+          (saved?['acceptedAt'] as Timestamp).millisecondsSinceEpoch,
+          2000,
+        );
+      }
+      expect(
+        await LegalService.validateOnboardingAcceptancesFromServer(
+          userId: 'seeded-user',
+          readRecord: (String id) async => store[id],
+          bindingStillCurrent: () async => true,
+        ),
+        isTrue,
+      );
+    },
+  );
+
+  test(
+    'recordOnboardingAcceptances deactivates older versions, retries after network failure, and aborts on account change',
+    () async {
+      final Map<String, Map<String, dynamic>> store =
+          <String, Map<String, dynamic>>{
+            for (final code in <String>[
+              'terms_of_use',
+              'community_rules',
+              'age_declaration',
+            ])
+              '${code}_0.9.0': <String, dynamic>{
+                'userId': 'renew-user',
+                'documentCode': code,
+                'version': '0.9.0',
+                'source': LegalService.onboardingAcceptanceSource,
+                'active': true,
+                'locale': 'tr',
+                'acceptedAt': Timestamp.fromMillisecondsSinceEpoch(100),
+              },
+          };
+      var failOnce = true;
+      var sessionCurrent = true;
+
+      Future<void> runSave() =>
+          LegalService.recordOnboardingAcceptancesWithAdapter(
+            userId: 'renew-user',
+            locale: 'en',
+            readRecord: (String id) async => store[id],
+            queryByDocumentCode: (String code) async =>
+                <String, Map<String, dynamic>>{
+                  for (final entry in store.entries)
+                    if (entry.value['documentCode'] == code)
+                      entry.key: entry.value,
+                },
+            commitChanges:
+                ({
+                  required List<String> deactivateDocumentIds,
+                  required Map<String, Map<String, Object>> writeRecords,
+                }) async {
+                  if (failOnce) {
+                    failOnce = false;
+                    throw FirebaseException(
+                      plugin: 'cloud_firestore',
+                      code: 'unavailable',
+                    );
+                  }
+                  for (final String id in deactivateDocumentIds) {
+                    store[id] = <String, dynamic>{...?store[id], 'active': false};
+                  }
+                  for (final entry in writeRecords.entries) {
+                    store[entry.key] = Map<String, dynamic>.from(entry.value);
+                  }
+                },
+            bindingStillCurrent: () async => sessionCurrent,
+            serverTimestampValue: Timestamp.fromMillisecondsSinceEpoch(3000),
+          );
+
+      await expectLater(runSave(), throwsA(isA<FirebaseException>()));
+      expect(store['terms_of_use_1.0.0'], isNull);
+
+      await runSave();
+      for (final code in <String>[
+        'terms_of_use',
+        'community_rules',
+        'age_declaration',
+      ]) {
+        expect(store['${code}_0.9.0']?['active'], isFalse);
+        expect(store['${code}_1.0.0']?['active'], isTrue);
+        expect(store['${code}_1.0.0']?['locale'], 'en');
+        expect(
+          store['${code}_1.0.0']?['source'],
+          LegalService.onboardingAcceptanceSource,
+        );
+      }
+
+      // Account/session change aborts immediately.
+      sessionCurrent = false;
+      await expectLater(runSave(), throwsA(isA<StateError>()));
+    },
+  );
 }
