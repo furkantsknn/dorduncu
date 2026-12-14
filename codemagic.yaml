@@ -392,6 +392,59 @@ definitions:
           --dart-define=DISTRIBUTION_TARGET="$TARGET_ENV" \
           --export-options-plist=/Users/builder/export_options.plist
 
+    - name: Verify IPA excludes requestAlwaysAuthorization
+      script: |
+        set -euo pipefail
+        IPA_PATH="$(find build/ios/ipa -maxdepth 1 -name '*.ipa' | head -n 1)"
+        if [[ -z "$IPA_PATH" ]]; then
+          echo "ERROR: Built IPA not found under build/ios/ipa." >&2
+          exit 1
+        fi
+        echo "Pinned geolocator_apple in pubspec.lock:"
+        awk '/^  geolocator_apple:/{flag=1} flag{print; if (/version:/) exit}' pubspec.lock
+        VERIFY_DIR="$(mktemp -d "${TMPDIR:-/tmp}/ipa_verify.XXXXXX")"
+        trap 'rm -rf "$VERIFY_DIR"' EXIT
+        unzip -q "$IPA_PATH" -d "$VERIFY_DIR"
+        APP_DIR="$(find "$VERIFY_DIR/Payload" -maxdepth 1 -name '*.app' | head -n 1)"
+        if [[ -z "$APP_DIR" ]]; then
+          echo "ERROR: .app bundle not found inside $IPA_PATH." >&2
+          exit 1
+        fi
+        echo "Checking Info.plist location keys..."
+        /usr/libexec/PlistBuddy -c "Print :NSLocationWhenInUseUsageDescription" "$APP_DIR/Info.plist" >/dev/null
+        if /usr/libexec/PlistBuddy -c "Print :NSLocationAlwaysAndWhenInUseUsageDescription" "$APP_DIR/Info.plist" >/dev/null 2>&1; then
+          echo "ERROR: Unexpected NSLocationAlwaysAndWhenInUseUsageDescription in Info.plist." >&2
+          exit 1
+        fi
+        if /usr/libexec/PlistBuddy -c "Print :NSLocationAlwaysUsageDescription" "$APP_DIR/Info.plist" >/dev/null 2>&1; then
+          echo "ERROR: Unexpected NSLocationAlwaysUsageDescription in Info.plist." >&2
+          exit 1
+        fi
+        echo "Scanning Mach-O binaries inside $APP_DIR..."
+        FOUND_WHEN_IN_USE=0
+        FOUND_ALWAYS=0
+        while IFS= read -r -d '' bin; do
+          if file "$bin" | grep -q 'Mach-O'; then
+            if strings "$bin" | grep -q 'requestWhenInUseAuthorization'; then
+              echo "  [OK] requestWhenInUseAuthorization present in: ${bin#$VERIFY_DIR/}"
+              FOUND_WHEN_IN_USE=1
+            fi
+            if strings "$bin" | grep -n -E 'requestAlwaysAuthorization|containsLocationAlwaysDescription|NSLocationAlwaysAndWhenInUseUsageDescription'; then
+              echo "  [FAIL] Forbidden Always-location reference found in: ${bin#$VERIFY_DIR/}" >&2
+              FOUND_ALWAYS=1
+            fi
+          fi
+        done < <(find "$APP_DIR" -type f -print0)
+        if [[ "$FOUND_WHEN_IN_USE" -ne 1 ]]; then
+          echo "ERROR: Could not confirm requestWhenInUseAuthorization in compiled Mach-O binaries." >&2
+          exit 1
+        fi
+        if [[ "$FOUND_ALWAYS" -ne 0 ]]; then
+          echo "ERROR: Compiled IPA still references requestAlwaysAuthorization/Always location API. Blocking upload." >&2
+          exit 1
+        fi
+        echo "VERIFIED: Compiled IPA includes foreground requestWhenInUseAuthorization and excludes requestAlwaysAuthorization / containsLocationAlwaysDescription / NSLocationAlwaysAndWhenInUseUsageDescription."
+
 workflows:
   ios-testflight-build:
     name: Dört. iOS Signed Build (Verify Only - No Upload)
