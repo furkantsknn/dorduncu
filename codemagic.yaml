@@ -421,29 +421,102 @@ definitions:
           exit 1
         fi
         echo "Scanning Mach-O binaries inside $APP_DIR..."
-        FOUND_WHEN_IN_USE=0
-        FOUND_ALWAYS=0
-        while IFS= read -r -d '' bin; do
-          if file "$bin" | grep -q 'Mach-O'; then
-            if strings "$bin" | grep -q 'requestWhenInUseAuthorization'; then
-              echo "  [OK] requestWhenInUseAuthorization present in: ${bin#$VERIFY_DIR/}"
-              FOUND_WHEN_IN_USE=1
-            fi
-            if strings "$bin" | grep -n -E 'requestAlwaysAuthorization|containsLocationAlwaysDescription|NSLocationAlwaysAndWhenInUseUsageDescription'; then
-              echo "  [FAIL] Forbidden Always-location reference found in: ${bin#$VERIFY_DIR/}" >&2
-              FOUND_ALWAYS=1
-            fi
-          fi
-        done < <(find "$APP_DIR" -type f -print0)
-        if [[ "$FOUND_WHEN_IN_USE" -ne 1 ]]; then
-          echo "ERROR: Could not confirm requestWhenInUseAuthorization in compiled Mach-O binaries." >&2
-          exit 1
-        fi
-        if [[ "$FOUND_ALWAYS" -ne 0 ]]; then
-          echo "ERROR: Compiled IPA still references requestAlwaysAuthorization/Always location API. Blocking upload." >&2
-          exit 1
-        fi
-        echo "VERIFIED: Compiled IPA includes foreground requestWhenInUseAuthorization and excludes requestAlwaysAuthorization / containsLocationAlwaysDescription / NSLocationAlwaysAndWhenInUseUsageDescription."
+        python3 - "$VERIFY_DIR" "$APP_DIR" <<'PY'
+        import os
+        import subprocess
+        import sys
+
+        verify_dir, app_dir = sys.argv[1], sys.argv[2]
+        mach_o_magics = {
+            b"\xfe\xed\xfa\xce",
+            b"\xce\xfa\xed\xfe",
+            b"\xfe\xed\xfa\xcf",
+            b"\xcf\xfa\xed\xfe",
+            b"\xca\xfe\xba\xbe",
+            b"\xbe\xba\xfe\xca",
+            b"\xca\xfe\xba\xbf",
+            b"\xbf\xba\xfe\xca",
+        }
+        required_token = b"requestWhenInUseAuthorization"
+        forbidden_tokens = [
+            b"requestAlwaysAuthorization",
+            b"containsLocationAlwaysDescription",
+            b"NSLocationAlwaysAndWhenInUseUsageDescription",
+        ]
+
+        mach_o_count = 0
+        found_when_in_use = False
+        found_always = False
+
+        for root, _, files in os.walk(app_dir):
+            for name in sorted(files):
+                path = os.path.join(root, name)
+                if os.path.islink(path):
+                    continue
+                try:
+                    with open(path, "rb") as f:
+                        header = f.read(4)
+                except OSError:
+                    continue
+                if header not in mach_o_magics:
+                    continue
+                file_desc = subprocess.run(
+                    ["file", "-b", path],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                ).stdout.strip()
+                if "Mach-O" not in file_desc:
+                    continue
+
+                mach_o_count += 1
+                rel_path = os.path.relpath(path, verify_dir)
+                with open(path, "rb") as f:
+                    data = f.read()
+                print(f"  [SCAN] {rel_path} ({len(data)} bytes) - {file_desc}")
+
+                when_in_use_count = data.count(required_token)
+                selector_count = data.count(b"\x00" + required_token + b"\x00")
+                if when_in_use_count > 0:
+                    print(
+                        f"  [OK] requestWhenInUseAuthorization present in: {rel_path} "
+                        f"(raw_matches={when_in_use_count}, null_delimited_selectors={selector_count})"
+                    )
+                    found_when_in_use = True
+
+                for token in forbidden_tokens:
+                    offset = data.find(token)
+                    if offset != -1:
+                        count = data.count(token)
+                        start = max(0, offset - 32)
+                        end = min(len(data), offset + len(token) + 32)
+                        snippet = "".join(
+                            chr(b) if 32 <= b < 127 else "."
+                            for b in data[start:end]
+                        )
+                        print(
+                            f"  [FAIL] Forbidden token '{token.decode()}' found in: {rel_path} "
+                            f"(count={count}, first_offset=0x{offset:x}, context={snippet!r})",
+                            file=sys.stderr,
+                        )
+                        found_always = True
+
+        if mach_o_count == 0:
+            print("ERROR: No Mach-O binaries found inside .app bundle.", file=sys.stderr)
+            sys.exit(1)
+        if not found_when_in_use:
+            print("ERROR: Could not confirm requestWhenInUseAuthorization in compiled Mach-O binaries.", file=sys.stderr)
+            sys.exit(1)
+        if found_always:
+            print("ERROR: Compiled IPA still references requestAlwaysAuthorization/Always location API. Blocking upload.", file=sys.stderr)
+            sys.exit(1)
+
+        print(
+            f"VERIFIED: Scanned {mach_o_count} Mach-O binary file(s). "
+            "Compiled IPA includes foreground requestWhenInUseAuthorization and excludes "
+            "requestAlwaysAuthorization / containsLocationAlwaysDescription / NSLocationAlwaysAndWhenInUseUsageDescription."
+        )
+        PY
 
 workflows:
   ios-testflight-build:
