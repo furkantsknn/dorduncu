@@ -48,15 +48,15 @@ Dört. adı, logosu ve uygulamanın yazılımı işletmeciye aittir. Kullanıcı
 
 # 9. Dört. Plus
 
-Dört. Plus, Google Play üzerinden satılan isteğe bağlı bir aboneliktir. Ücret, satın alma ekranında görünen Google Play fiyatıdır. Kapsam ve yenileme, Plus Abonelik Koşulları ile Otomatik Yenileme belgelerinde açıklanır.
+Dört. Plus, Google Play ve Apple App Store üzerinden satılan isteğe bağlı bir aboneliktir. Ücret, satın alma ekranında görünen mağaza fiyatıdır. Kapsam ve yenileme, Plus Abonelik Koşulları ile Otomatik Yenileme belgelerinde açıklanır.
 
 # 10. Dijital rozetler
 
-Rozetler, Google Play üzerinden satılan tek seferlik dijital ürünlerdir. Fiziksel ürün değildir. Koşullar Dijital Ürün Koşulları belgesindedir.
+Rozetler, Google Play ve Apple App Store üzerinden satılan tek seferlik dijital ürünlerdir. Fiziksel ürün değildir. Koşullar Dijital Ürün Koşulları belgesindedir.
 
-# 11. Google Play Billing
+# 11. Mağaza Faturalandırması (Google Play ve Apple App Store)
 
-Dijital ürün ve abonelik ödemeleri Google Play tarafından alınır. Uygulama kart bilgisini saklamaz. İade ve iptal talepleri Google Play kurallarına ve ilgili mağaza hesabına tabidir.
+Dijital ürün ve abonelik ödemeleri ilgili mağaza (Google Play veya Apple App Store) tarafından alınır. Uygulama kart bilgisini saklamaz. İade ve iptal talepleri ilgili mağaza kurallarına ve mağaza hesabınıza tabidir.
 
 # 12. Uygulanacak hukuk
 

@@ -18,7 +18,7 @@ Du kannst die Kontolöschung in den Einstellungen beantragen. Der Antrag wird ge
 
 Nach Abschluss werden Anmeldung, Profil, öffentliches Profil, Profilfotos und Verifizierungsdokumente gelöscht.
 
-Die Löschung des Dört.-Kontos beendet ein Google-Play-Abonnement nicht automatisch. Ein aktives Dört.-Plus-Abonnement muss vor dem Löschantrag im Abonnementbereich von Google Play verwaltet oder gekündigt werden.
+Die Löschung des Dört.-Kontos beendet ein Google-Play- oder Apple-App-Store-Abonnement nicht automatisch. Ein aktives Dört.-Plus-Abonnement muss vor dem Löschantrag im Abonnementbereich des jeweiligen Store-Kontos (Google Play oder Apple-ID) verwaltet oder gekündigt werden.
 
 # 4. Wenn du die App nicht öffnen kannst
 

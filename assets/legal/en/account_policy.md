@@ -18,7 +18,7 @@ You can request account deletion from Settings. The request is recorded, the ses
 
 When processing completes, the login, profile, public profile, profile photos and verification documents are deleted.
 
-Deleting the Dört. account does not automatically cancel a Google Play subscription. Manage or cancel an active Dört. Plus subscription in Google Play subscriptions before requesting account deletion.
+Deleting the Dört. account does not automatically cancel a Google Play or Apple App Store subscription. Manage or cancel an active Dört. Plus subscription in your store account subscriptions (Google Play or Apple ID) before requesting account deletion.
 
 # 4. If you cannot open the app
 

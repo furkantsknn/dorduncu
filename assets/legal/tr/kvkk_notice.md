@@ -28,7 +28,7 @@ Kişisel veriler şu amaçlarla işlenir:
 - konum ve buluşma noktası özelliklerinin çalışması
 - engelleme, şikayet ve güvenlik incelemesi
 - doğrulama belgelerinin incelenmesi
-- Google Play üzerinden Dört. Plus ve dijital rozet işlemlerinin doğrulanması
+- Google Play ve Apple App Store üzerinden Dört. Plus ve dijital rozet işlemlerinin doğrulanması
 - hesabın askıya alınması, kapatılması veya silinmesi
 - yasal yükümlülüklerin yerine getirilmesi ve güvenliğin sağlanması
 
@@ -51,14 +51,14 @@ Cihaz konum izni, işletim sisteminin izin ekranı üzerinden ayrıca alınır. 
 - kullanıcı içeriği: etkinlik, başvuru, mesaj ve destek kayıtları
 - işlem güvenliği: oturum, cihaz, giriş geçmişi, güvenlik ve denetim kayıtları
 - doğrulama: doğrulama talebi ve yüklenen belgeler
-- satın alma: Google Play işlem referansı, ürün kimliği, abonelik veya rozet hakkı. Kart bilgisi uygulama tarafından saklanmaz
+- satın alma: Google Play veya Apple App Store işlem referansı, ürün kimliği, abonelik veya rozet hakkı. Kart bilgisi uygulama tarafından saklanmaz
 
 # 5. Aktarım
 
 Veriler, hizmetin çalışması için şu taraflarla sınırlı olarak paylaşılabilir:
 
 - Google Firebase: kimlik doğrulama, veritabanı, dosya saklama, bildirim, uygulama kontrolü ve sunucu fonksiyonları
-- Google Play: dijital ürün ve abonelik satın alma ile doğrulama
+- Google Play ve Apple App Store: dijital ürün ve abonelik satın alma ile doğrulama
 - harita ve adres arama hizmetleri: etkinlik konumu göstermek veya aramak için
 - yetkili kamu kurumları: yasal bir yükümlülük varsa
 

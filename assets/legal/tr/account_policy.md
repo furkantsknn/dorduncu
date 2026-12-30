@@ -18,7 +18,7 @@ Ayarlar bölümünden hesap silme talebi oluşturulabilir. Talep kaydedilir, otu
 
 İşlem tamamlandığında hesap girişi, profil, herkese açık profil, profil fotoğrafları ve doğrulama belgeleri silinir.
 
-Hesap silme, Google Play aboneliğini otomatik olarak iptal etmez. Aktif Dört. Plus aboneliği, hesap silme talebinden önce Google Play hesabındaki abonelikler bölümünden yönetilmeli veya iptal edilmelidir.
+Hesap silme, aktif Google Play veya Apple App Store aboneliğini otomatik olarak iptal etmez. Aktif Dört. Plus aboneliği, hesap silme talebinden önce ilgili mağaza hesabındaki (Google Play veya Apple Kimliği) abonelikler bölümünden yönetilmeli veya iptal edilmelidir.
 
 # 4. Uygulamaya girilemiyorsa
 

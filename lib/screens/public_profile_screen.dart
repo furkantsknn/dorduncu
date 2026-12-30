@@ -1389,7 +1389,8 @@ class _FriendActionCard extends StatelessWidget {
                   label: Text(text),
                 ),
               ),
-              if (kGiftActionsEnabled) ...<Widget>[
+              if (kGiftActionsEnabled &&
+                  Theme.of(context).platform != TargetPlatform.iOS) ...<Widget>[
                 const SizedBox(height: 8),
                 SizedBox(
                   width: double.infinity,

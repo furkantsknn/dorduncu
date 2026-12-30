@@ -223,26 +223,27 @@ class OwnedBadgeCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              OutlinedButton.icon(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => GiftFlowScreen(
-                      kind: GiftKind.badge,
-                      productId: badge.catalogId,
-                      title: name,
+              if (Theme.of(context).platform != TargetPlatform.iOS)
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => GiftFlowScreen(
+                        kind: GiftKind.badge,
+                        productId: badge.catalogId,
+                        title: name,
+                      ),
+                    ),
+                  ),
+                  icon: const Icon(Icons.card_giftcard_outlined),
+                  label: Text(
+                    _userBadgesText(
+                      context,
+                      tr: 'Hediye et',
+                      en: 'Send a gift',
+                      de: 'Verschenken',
                     ),
                   ),
                 ),
-                icon: const Icon(Icons.card_giftcard_outlined),
-                label: Text(
-                  _userBadgesText(
-                    context,
-                    tr: 'Hediye et',
-                    en: 'Send a gift',
-                    de: 'Verschenken',
-                  ),
-                ),
-              ),
               Text(
                 _dateText(context),
                 textAlign: TextAlign.center,

@@ -48,15 +48,15 @@ The Dört. name, logo and app software belong to the operator. Content you uploa
 
 # 9. Dört. Plus
 
-Dört. Plus is an optional subscription sold through Google Play. The price is the Google Play price shown on the purchase screen. Scope and renewal are described in the Plus Subscription Terms and Automatic Renewal documents.
+Dört. Plus is an optional subscription sold through Google Play and Apple App Store. The price is the store price shown on the purchase screen. Scope and renewal are described in the Plus Subscription Terms and Automatic Renewal documents.
 
 # 10. Digital badges
 
-Badges are one-time digital products sold through Google Play. They are not physical goods. The Digital Product Terms explain the rules.
+Badges are one-time digital products sold through Google Play and Apple App Store. They are not physical goods. The Digital Product Terms explain the rules.
 
-# 11. Google Play Billing
+# 11. Store Billing (Google Play and Apple App Store)
 
-Payments for digital products and subscriptions are taken by Google Play. The app does not store card details. Refund and cancellation requests follow Google Play rules and the relevant store account.
+Payments for digital products and subscriptions are taken by the relevant store (Google Play or Apple App Store). The app does not store card details. Refund and cancellation requests follow the relevant store rules and store account.
 
 # 12. Governing law
 

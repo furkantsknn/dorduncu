@@ -28,7 +28,7 @@ Personenbezogene Daten werden verarbeitet, um:
 - Standort- und Treffpunktfunktionen zu betreiben
 - Sperren, Beschwerden und Sicherheitsprüfungen zu bearbeiten
 - Verifizierungsdokumente zu prüfen
-- Dört.-Plus- und digitale Abzeichenkäufe über Google Play zu bestätigen
+- Dört.-Plus- und digitale Abzeichenkäufe über Google Play und den Apple App Store zu bestätigen
 - ein Konto zu sperren, zu schließen oder zu löschen
 - gesetzliche Pflichten zu erfüllen und die Sicherheit zu schützen
 
@@ -53,7 +53,7 @@ Eine Standortfreigabe des Geräts wird vom Betriebssystem gesondert abgefragt. D
 Daten können nur soweit nötig weitergegeben werden an:
 
 - Google Firebase für Anmeldung, Datenbank, Dateispeicher, Benachrichtigungen, App Check und Serverfunktionen
-- Google Play für digitale Käufe und die Abonnementprüfung
+- Google Play und den Apple App Store für digitale Käufe und die Abonnementprüfung
 - Karten- und Adresssuchdienste, um einen Veranstaltungsort anzuzeigen oder zu suchen
 - Behörden, wenn eine Rechtspflicht das verlangt
 

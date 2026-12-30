@@ -447,7 +447,8 @@ class ProfileScreenView extends StatelessWidget {
                   ),
                   onTap: onFriends,
                 ),
-                if (kGiftActionsEnabled) ...<Widget>[
+                if (kGiftActionsEnabled &&
+                    Theme.of(context).platform != TargetPlatform.iOS) ...<Widget>[
                   const _MenuDivider(),
                   _ProfileMenuTile(
                     icon: Icons.card_giftcard_outlined,

@@ -42,7 +42,7 @@ Eine Sperre schränkt die Interaktion mit diesem Nutzer ein. Beschwerden werden 
 
 # 8. Google-Play-Käufe
 
-Dört. Plus ist ein Abonnement. Digitale Abzeichen sind einmalige Google-Play-Produkte. Die App speichert deine Kartennummer nicht. Nach dem Kauf werden Produktkennung, Vorgangsreferenz und Recht auf dem Konto gespeichert. Die Zahlung nimmt Google Play ein.
+Dört. Plus ist ein Abonnement. Digitale Abzeichen sind einmalige In-App-Produkte. Die App speichert deine Kartennummer nicht. Nach dem Kauf werden Produktkennung, Vorgangsreferenz und Recht auf dem Konto gespeichert. Die Zahlung nimmt der jeweilige Store (Google Play oder Apple App Store) ein.
 
 # 9. Sicherheitsprotokolle
 
@@ -54,10 +54,10 @@ Die Löschung beantragst du in den Einstellungen. Wenn du die App nicht öffnen 
 
 Nach Abschluss werden Anmeldung, Profil, öffentliches Profil, Profilfotos und Verifizierungsdokumente gelöscht. Inhalte, die in Veranstaltungen oder Nachrichten anderer Nutzer bleiben, sowie begrenzte Aufzeichnungen für Sicherheit, Streitfälle oder eine rechtliche oder finanzielle Pflicht können aufbewahrt werden. Eine Zusammenfassung der Telefonnummer kann eine erneute Registrierung mit derselben Nummer verhindern.
 
-Die Löschung des Dört.-Kontos beendet ein Google-Play-Abonnement nicht automatisch. Verwalte oder kündige es im Abonnementbereich von Google Play.
+Die Löschung des Dört.-Kontos beendet ein Google-Play- oder Apple-App-Store-Abonnement nicht automatisch. Verwalte oder kündige es im Abonnementbereich deines Store-Kontos (Google Play oder Apple-ID).
 
 # 11. Drittdienste
 
-Google Firebase wird für Konto, Speicher, Benachrichtigungen und Serverfunktionen genutzt. Digitale Zahlungen laufen über Google Play. Kartenanzeige und Adresssuche nutzen Kartendienste.
+Google Firebase wird für Konto, Speicher, Benachrichtigungen und Serverfunktionen genutzt. Digitale Zahlungen laufen über Google Play und den Apple App Store. Kartenanzeige und Adresssuche nutzen Kartendienste.
 
 Informationen werden nicht für unabhängige Werbung verkauft.

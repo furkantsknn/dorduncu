@@ -711,26 +711,15 @@ match /point_transactions/{transactionId} {
             (
               resource.data.senderId == request.auth.uid ||
               resource.data.receiverId == request.auth.uid ||
+              (
+                resource.data.users is list &&
+                request.auth.uid in resource.data.users
+              ) ||
               isAdmin()
             );
 
           allow create, update, delete: if false;
         }
-
-match /friend_requests/{requestId} {
-  allow read: if signedIn() &&
-    (
-      resource.data.senderId == request.auth.uid ||
-      resource.data.receiverId == request.auth.uid ||
-      (
-        resource.data.users is list &&
-        request.auth.uid in resource.data.users
-      ) ||
-      isAdmin()
-    );
-
-  allow create, update, delete: if false;
-}
         match /event_owner_quotas/{uid} {
           allow read, create, update, delete: if false;
         }
@@ -1216,21 +1205,19 @@ match /sessions/{uid} {
           allow create, update, delete: if false;
         }
 
+        match /masked_call_requests/{requestId} {
+          // Phone/call routing metadata is server-only. Cloud Functions Admin SDK bypasses rules.
+          allow read, create, update, delete: if false;
+        }
+
+        match /masked_call_rate_limits/{rateLimitId} {
+          // Abuse-prevention counters are server-only.
+          allow read, create, update, delete: if false;
+        }
+
+        match /notification_delivery_queue/{queueId} {
+          allow read, write: if false;
+        }
+
       }
-    
-
-match /masked_call_requests/{requestId} {
-  // Phone/call routing metadata is server-only. Cloud Functions Admin SDK bypasses rules.
-  allow read, create, update, delete: if false;
-}
-
-match /masked_call_rate_limits/{rateLimitId} {
-  // Abuse-prevention counters are server-only.
-  allow read, create, update, delete: if false;
-}
-
-match /notification_delivery_queue/{queueId} {
-  allow read, write: if false;
-}
-
-}
+    }

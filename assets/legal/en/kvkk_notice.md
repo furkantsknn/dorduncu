@@ -28,7 +28,7 @@ Personal data is processed to:
 - operate location and meeting-point features
 - handle blocking, reports and safety review
 - review verification documents
-- verify Dört. Plus and digital badge purchases made through Google Play
+- verify Dört. Plus and digital badge purchases made through Google Play and Apple App Store
 - suspend, close or delete an account
 - meet legal duties and protect security
 
@@ -46,14 +46,14 @@ A device location permission is requested separately by the operating system. Th
 - user content: events, applications, messages and support records
 - security: session, device, login history, safety and audit logs
 - verification: verification request and uploaded documents
-- purchases: Google Play transaction reference, product id, and subscription or badge entitlement. The app does not store card details
+- purchases: Google Play or Apple App Store transaction reference, product id, and subscription or badge entitlement. The app does not store card details
 
 # 5. Sharing
 
 Data may be shared only as needed with:
 
 - Google Firebase, for authentication, database, file storage, notifications, app check and server functions
-- Google Play, for digital purchases and subscription verification
+- Google Play and Apple App Store, for digital purchases and subscription verification
 - map and address search services, to show or search an event location
 - public authorities, where a legal duty requires it
 

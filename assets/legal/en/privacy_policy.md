@@ -40,9 +40,9 @@ Notifications may be sent for events, messages, support and purchase results. Yo
 
 Blocking limits interaction with that user. Reports are kept for a safety review. A review may end in suspension or closure of an account.
 
-# 8. Google Play purchases
+# 8. Store purchases (Google Play and Apple App Store)
 
-Dört. Plus is a subscription. Digital badges are one-time Google Play products. The app does not store your card number. After purchase, the product id, transaction reference and entitlement are recorded on the account. Payment is taken by Google Play.
+Dört. Plus is a subscription. Digital badges are one-time in-app products. The app does not store your card number. After purchase, the product id, transaction reference and entitlement are recorded on the account. Payment is taken by the relevant store (Google Play or Apple App Store).
 
 # 9. Security logs
 
@@ -54,10 +54,10 @@ Request deletion from Settings. If you cannot open the app, email your registere
 
 When processing completes, the login, profile, public profile, profile photos and verification documents are deleted. Content that remains in other users’ events or messages, and limited records required for security, disputes, or a legal or financial duty, may be kept. A digest of the phone number may be kept to block registering again with the same number.
 
-Deleting the Dört. account does not automatically cancel a Google Play subscription. Manage or cancel it in Google Play subscriptions.
+Deleting the Dört. account does not automatically cancel a Google Play or Apple App Store subscription. Manage or cancel it in your store account subscriptions (Google Play or Apple ID).
 
 # 11. Third-party services
 
-Google Firebase is used for the account, storage, notifications and server functions. Digital payments run through Google Play. Map display and address search use map services.
+Google Firebase is used for the account, storage, notifications and server functions. Digital payments run through Google Play and Apple App Store. Map display and address search use map services.
 
 Information is not sold for independent advertising.

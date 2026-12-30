@@ -40,9 +40,9 @@ Etkinlik, mesaj, destek ve satın alma sonucu gibi olaylar için bildirim gönde
 
 Engellediğiniz kullanıcıyla etkileşim kısıtlanır. Şikayetler güvenlik incelemesi için saklanır. İnceleme, hesabın askıya alınması veya kapatılmasıyla sonuçlanabilir.
 
-# 8. Google Play satın almaları
+# 8. Mağaza satın almaları (Google Play ve Apple App Store)
 
-Dört. Plus abonelik, dijital rozetler tek seferlik Google Play ürünüdür. Uygulama kart numaranızı saklamaz. Satın alma sonrası ürün kimliği, işlem referansı ve hak durumu hesabınıza işlenir. Ödeme Google Play üzerinden alınır.
+Dört. Plus abonelik, dijital rozetler tek seferlik uygulama içi üründür. Uygulama kart numaranızı saklamaz. Satın alma sonrası ürün kimliği, işlem referansı ve hak durumu hesabınıza işlenir. Ödeme ilgili mağaza (Google Play veya Apple App Store) üzerinden alınır.
 
 # 9. Güvenlik kayıtları
 
@@ -54,10 +54,10 @@ Hesap silme Ayarlar üzerinden talep edilir. Uygulamaya giremiyorsanız kayıtl�
 
 İşlem tamamlandığında hesap girişi, profil, herkese açık profil, profil fotoğrafları ve doğrulama belgeleri silinir. Başka kullanıcıların etkinlik veya mesajlarında kalan içerik ile güvenlik, uyuşmazlık ya da yasal veya finansal yükümlülük için gerekli sınırlı kayıtlar tutulabilir. Telefon numarasının özeti, aynı numarayla yeniden kaydı engellemek için saklanabilir.
 
-Hesap silme, Google Play aboneliğini otomatik olarak iptal etmez. Abonelik Google Play hesabındaki abonelikler bölümünden yönetilir veya iptal edilir.
+Hesap silme, aktif Google Play veya Apple App Store aboneliğini otomatik olarak iptal etmez. Abonelik ilgili mağaza hesabındaki (Google Play veya Apple Kimliği) abonelikler bölümünden yönetilir veya iptal edilir.
 
 # 11. Üçüncü taraf hizmetler
 
-Hesap, veri saklama, bildirim ve sunucu işlemleri için Google Firebase kullanılır. Dijital ödemeler Google Play üzerinden yürür. Harita görüntüleme ve adres arama için harita hizmetlerinden yararlanılır.
+Hesap, veri saklama, bildirim ve sunucu işlemleri için Google Firebase kullanılır. Dijital ödemeler Google Play ve Apple App Store üzerinden yürür. Harita görüntüleme ve adres arama için harita hizmetlerinden yararlanılır.
 
 Bilgiler bağımsız reklam amacıyla satılmaz.

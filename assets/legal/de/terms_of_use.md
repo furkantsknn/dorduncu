@@ -48,15 +48,15 @@ Name, Logo und Software von Dört. gehören dem Betreiber. Hochgeladene Inhalte 
 
 # 9. Dört. Plus
 
-Dört. Plus ist ein optionales Abonnement, das über Google Play verkauft wird. Der Preis ist der auf dem Kaufbildschirm angezeigte Google-Play-Preis. Umfang und Verlängerung stehen in den Plus-Abonnementbedingungen und im Dokument zur automatischen Verlängerung.
+Dört. Plus ist ein optionales Abonnement, das über Google Play und den Apple App Store verkauft wird. Der Preis ist der auf dem Kaufbildschirm angezeigte Store-Preis. Umfang und Verlängerung stehen in den Plus-Abonnementbedingungen und im Dokument zur automatischen Verlängerung.
 
 # 10. Digitale Abzeichen
 
-Abzeichen sind einmalige digitale Produkte über Google Play. Es sind keine physischen Waren. Die Regeln stehen in den Bedingungen für digitale Produkte.
+Abzeichen sind einmalige digitale Produkte über Google Play und den Apple App Store. Es sind keine physischen Waren. Die Regeln stehen in den Bedingungen für digitale Produkte.
 
-# 11. Google Play Billing
+# 11. Store-Abrechnung (Google Play und Apple App Store)
 
-Zahlungen für digitale Produkte und Abonnements nimmt Google Play ein. Die App speichert keine Kartendaten. Erstattung und Kündigung folgen den Google-Play-Regeln und dem jeweiligen Store-Konto.
+Zahlungen für digitale Produkte und Abonnements nimmt der jeweilige Store (Google Play oder Apple App Store) ein. Die App speichert keine Kartendaten. Erstattung und Kündigung folgen den jeweiligen Store-Regeln und dem Store-Konto.
 
 # 12. Anwendbares Recht
 
