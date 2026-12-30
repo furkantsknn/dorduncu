@@ -9,10 +9,29 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const String _fontRoot =
-    r'C:\Users\FURKAN\Documents\flutter\bin\cache\artifacts\material_fonts';
+String? _resolveFontRoot() {
+  final List<String> candidates = <String>[];
+  final String? envRoot = Platform.environment['FLUTTER_ROOT'];
+  if (envRoot != null && envRoot.isNotEmpty) {
+    candidates.add('$envRoot${Platform.pathSeparator}bin${Platform.pathSeparator}cache${Platform.pathSeparator}artifacts${Platform.pathSeparator}material_fonts');
+  }
+  Directory dir = File(Platform.resolvedExecutable).parent;
+  for (int i = 0; i < 8; i++) {
+    candidates.add('${dir.path}${Platform.pathSeparator}artifacts${Platform.pathSeparator}material_fonts');
+    candidates.add('${dir.path}${Platform.pathSeparator}bin${Platform.pathSeparator}cache${Platform.pathSeparator}artifacts${Platform.pathSeparator}material_fonts');
+    final Directory parent = dir.parent;
+    if (parent.path == dir.path) break;
+    dir = parent;
+  }
+  for (final String path in candidates) {
+    if (Directory(path).existsSync()) return path;
+  }
+  return null;
+}
 
 Future<void> _loadFonts() async {
+  final String? fontRoot = _resolveFontRoot();
+  if (fontRoot == null) return;
   for (final MapEntry<String, List<String>> entry in <String, List<String>>{
     'Roboto': <String>[
       'roboto-regular.ttf',
@@ -22,11 +41,17 @@ Future<void> _loadFonts() async {
     'MaterialIcons': <String>['materialicons-regular.otf'],
   }.entries) {
     final FontLoader loader = FontLoader(entry.key);
+    bool added = false;
     for (final String name in entry.value) {
-      final bytes = await File('$_fontRoot\\$name').readAsBytes();
+      final File fontFile = File('$fontRoot${Platform.pathSeparator}$name');
+      if (!fontFile.existsSync()) continue;
+      final bytes = await fontFile.readAsBytes();
       loader.addFont(Future<ByteData>.value(ByteData.sublistView(bytes)));
+      added = true;
     }
-    await loader.load();
+    if (added) {
+      await loader.load();
+    }
   }
 }
 
